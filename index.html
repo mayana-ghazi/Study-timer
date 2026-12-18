@@ -1,403 +1,302 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Study Time Tracker</title>
-    <!-- Tailwind CSS CDN -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Google Fonts: Inter & JetBrains Mono for crisp tabular digits -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
-    <script>
-        tailwind.config = {
-            theme: {
-                extend: {
-                    fontFamily: {
-                        sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
-                        mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'monospace'],
-                    }
-                }
-            }
-        }
-    </script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0d1117">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <title>Study Time Tracker</title>
+  <style>
+    :root {
+      --bg: #0d1117; --card: #161b22; --border: #30363d;
+      --text: #e6edf3; --muted: #8b949e;
+      --indigo: #6366f1; --amber: #d97706; --sky: #0284c7; --rose: #e11d48;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg); color: var(--text);
+      min-height: 100vh; padding: 20px 16px 40px;
+      display: flex; justify-content: center;
+    }
+    .app { width: 100%; max-width: 460px; display: flex; flex-direction: column; gap: 16px; }
+    .header { display: flex; align-items: center; justify-content: space-between; }
+    .header h1 { font-size: 1.15rem; font-weight: 600; letter-spacing: -0.01em; }
+    .badge {
+      font-size: 0.75rem; color: var(--muted); display: flex; align-items: center; gap: 6px;
+    }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--border); }
+    .dot.run { background: #22c55e; box-shadow: 0 0 8px #22c55e; }
+    .dot.pause { background: var(--amber); }
+    .card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 14px; padding: 18px;
+    }
+    input[type="text"] {
+      width: 100%; background: var(--bg); color: var(--text);
+      border: 1px solid var(--border); border-radius: 10px;
+      padding: 11px 13px; font-size: 0.95rem; outline: none;
+    }
+    input[type="text"]:focus { border-color: var(--indigo); }
+    .timer {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-variant-numeric: tabular-nums;
+      font-size: clamp(2.6rem, 12vw, 3.6rem); font-weight: 700;
+      text-align: center; padding: 22px 0; letter-spacing: 0.02em;
+    }
+    .controls { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .controls .full { grid-column: 1 / -1; }
+    button {
+      border: none; border-radius: 10px; padding: 12px 14px;
+      font-size: 0.95rem; font-weight: 600; cursor: pointer;
+      color: #fff; transition: opacity 0.15s, transform 0.08s;
+    }
+    button:active:not(:disabled) { transform: scale(0.98); }
+    button:disabled { opacity: 0.35; cursor: not-allowed; }
+    .btn-start { background: var(--indigo); }
+    .btn-pause { background: var(--amber); }
+    .btn-log { background: var(--sky); }
+    .btn-reset { background: transparent; border: 1px solid var(--border); color: #fda4af; }
+    .hint { text-align: center; font-size: 0.75rem; color: var(--muted); margin-top: 12px; }
+    .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .stat-label { font-size: 0.75rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .stat-val { font-size: 1.25rem; font-weight: 700; margin-top: 4px; font-variant-numeric: tabular-nums; }
+    .log-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+    .log-head h2 { font-size: 0.95rem; font-weight: 600; }
+    .btn-clear {
+      background: transparent; color: #fda4af; font-size: 0.8rem;
+      padding: 4px 8px; border: 1px solid transparent;
+    }
+    .btn-clear:hover:not(:disabled) { border-color: var(--rose); }
+    .list { display: flex; flex-direction: column; gap: 8px; }
+    .empty { text-align: center; color: var(--muted); font-size: 0.88rem; padding: 18px 0; }
+    .item {
+      display: flex; justify-content: space-between; align-items: center; gap: 10px;
+      background: var(--bg); border: 1px solid var(--border);
+      border-radius: 10px; padding: 10px 12px;
+    }
+    .item-main { min-width: 0; }
+    .item-sub { font-size: 0.92rem; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .item-meta { font-size: 0.75rem; color: var(--muted); margin-top: 2px; }
+    .item-right { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+    .item-dur { font-family: ui-monospace, monospace; font-weight: 600; font-size: 0.9rem; color: #7dd3fc; }
+    .btn-del {
+      background: transparent; color: var(--muted); padding: 4px 7px; font-size: 0.9rem;
+    }
+    .btn-del:hover { color: #fda4af; }
+    .toast {
+      position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%) translateY(20px);
+      background: #21262d; border: 1px solid var(--border); color: var(--text);
+      padding: 9px 16px; border-radius: 999px; font-size: 0.85rem;
+      opacity: 0; pointer-events: none; transition: opacity 0.2s, transform 0.2s;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  </style>
 </head>
-<body class="bg-[#0d1117] text-slate-100 font-sans min-h-screen antialiased selection:bg-indigo-500/30 selection:text-indigo-200">
-
-    <!-- Main Container -->
-    <div class="max-w-xl mx-auto px-4 py-8 sm:py-12">
-
-        <!-- Header -->
-        <header class="flex items-center justify-between mb-8">
-            <div class="flex items-center gap-2.5">
-                <div class="w-9 h-9 rounded-xl bg-indigo-500/15 border border-indigo-500/30 text-indigo-400 flex items-center justify-center shadow-sm">
-                    <!-- Clock / Stopwatch Icon -->
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                        <circle cx="12" cy="13" r="8"></circle>
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v4l2.5 1.5M9 2h6M12 2v3"></path>
-                    </svg>
-                </div>
-                <div>
-                    <h1 class="text-lg font-semibold tracking-tight text-slate-50 leading-tight">Study Timer</h1>
-                    <p class="text-xs text-slate-400">Focus, track, and log your sessions</p>
-                </div>
-            </div>
-
-            <!-- Status Pill -->
-            <div id="statusBadge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-slate-800/80 border border-slate-700/60 text-slate-400 transition-colors">
-                <span id="statusDot" class="w-2 h-2 rounded-full bg-slate-500"></span>
-                <span id="statusText">Ready</span>
-            </div>
-        </header>
-
-        <!-- Stopwatch Card -->
-        <main class="bg-[#161b22] rounded-3xl shadow-lg shadow-black/20 border border-slate-800/90 p-6 sm:p-8 mb-6">
-            
-            <!-- Optional Subject / Topic Input -->
-            <div class="mb-6">
-                <label for="sessionLabel" class="sr-only">Study topic (optional)</label>
-                <input 
-                    type="text" 
-                    id="sessionLabel" 
-                    maxlength="60"
-                    placeholder="What are you studying? (optional)" 
-                    class="w-full text-center text-sm sm:text-base bg-[#0d1117] hover:bg-slate-900/80 focus:bg-[#0d1117] border border-slate-800 focus:border-indigo-500/60 focus:ring-4 focus:ring-indigo-500/15 rounded-xl px-4 py-2.5 text-slate-100 placeholder-slate-500 outline-none transition-all"
-                >
-            </div>
-
-            <!-- Large Timer Display -->
-            <div class="text-center my-6 sm:my-8">
-                <div 
-                    id="timerDisplay" 
-                    class="font-mono text-5xl sm:text-6xl font-semibold tracking-tight text-slate-50 tabular-nums select-none"
-                    aria-live="off"
-                >
-                    00:00:00
-                </div>
-            </div>
-
-            <!-- Primary Controls -->
-            <div class="flex flex-col sm:flex-row items-center justify-center gap-3 mt-8">
-                <!-- Start / Pause Button -->
-                <button 
-                    id="startPauseBtn" 
-                    type="button"
-                    class="w-full sm:w-auto min-w-[140px] inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl font-medium text-white bg-indigo-600 hover:bg-indigo-500 active:scale-[0.98] shadow-sm shadow-indigo-950/50 transition-all focus:outline-none focus:ring-4 focus:ring-indigo-500/25"
-                >
-                    <svg id="startIcon" class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
-                        <path d="M8 5.14v14l11-7-11-7z"></path>
-                    </svg>
-                    <svg id="pauseIcon" class="w-5 h-5 hidden" fill="currentColor" viewBox="0 0 24 24">
-                        <path d="M6 5h4v14H6V5zm8 0h4v14h-4V5z"></path>
-                    </svg>
-                    <span id="startPauseText">Start</span>
-                </button>
-
-                <!-- Secondary Controls Row -->
-                <div class="flex items-center gap-3 w-full sm:w-auto">
-                    <!-- Log Session Button -->
-                    <button 
-                        id="logBtn" 
-                        type="button" 
-                        disabled
-                        class="flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 px-5 py-3.5 rounded-xl font-medium text-sky-400 bg-sky-500/10 hover:bg-sky-500/20 border border-sky-500/25 disabled:opacity-35 disabled:cursor-not-allowed active:scale-[0.98] transition-all focus:outline-none focus:ring-4 focus:ring-sky-500/20"
-                    >
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"></path>
-                        </svg>
-                        <span>Log Session</span>
-                    </button>
-
-                    <!-- Reset Button -->
-                    <button 
-                        id="resetBtn" 
-                        type="button" 
-                        disabled
-                        title="Reset Timer"
-                        class="inline-flex items-center justify-center gap-1.5 px-4 py-3.5 rounded-xl font-medium text-rose-400 bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/20 disabled:opacity-35 disabled:cursor-not-allowed active:scale-[0.98] transition-all focus:outline-none focus:ring-4 focus:ring-rose-500/20"
-                    >
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path>
-                        </svg>
-                        <span class="sr-only sm:not-sr-only">Reset</span>
-                    </button>
-                </div>
-            </div>
-        </main>
-
-        <!-- Summary Stats Grid -->
-        <section class="grid grid-cols-2 gap-4 mb-8" aria-label="Study Statistics">
-            <!-- Today's Total -->
-            <div class="bg-[#161b22] rounded-2xl border border-slate-800/90 p-4 sm:p-5 shadow-sm">
-                <p class="text-xs font-medium uppercase tracking-wider text-slate-400 mb-1">Today's Total</p>
-                <p id="todayTotal" class="font-mono text-xl sm:text-2xl font-semibold text-slate-50 tabular-nums">0m</p>
-                <p id="todayCount" class="text-xs text-slate-400 mt-1">0 sessions</p>
-            </div>
-
-            <!-- All-Time Total -->
-            <div class="bg-[#161b22] rounded-2xl border border-slate-800/90 p-4 sm:p-5 shadow-sm">
-                <p class="text-xs font-medium uppercase tracking-wider text-slate-400 mb-1">All-Time Total</p>
-                <p id="allTimeTotal" class="font-mono text-xl sm:text-2xl font-semibold text-slate-50 tabular-nums">0m</p>
-                <p id="allTimeCount" class="text-xs text-slate-400 mt-1">0 sessions</p>
-            </div>
-        </section>
-
-        <!-- Study Log Section -->
-        <section aria-label="Study Log">
-            <div class="flex items-center justify-between mb-3 px-1">
-                <h2 class="text-sm font-semibold text-slate-300">Study Log</h2>
-                <button 
-                    id="clearAllBtn" 
-                    type="button" 
-                    class="hidden text-xs font-medium text-slate-400 hover:text-rose-400 transition-colors px-2 py-1 rounded-lg hover:bg-rose-500/10"
-                >
-                    Clear All
-                </button>
-            </div>
-
-            <!-- Inline Clear All Confirmation Banner (Replaces native confirm) -->
-            <div id="clearConfirmBanner" class="hidden mb-3 bg-rose-500/10 border border-rose-500/25 rounded-xl p-3 flex items-center justify-between gap-3">
-                <p class="text-xs sm:text-sm text-rose-300 font-medium">Delete all logged study sessions?</p>
-                <div class="flex items-center gap-2 shrink-0">
-                    <button id="cancelClearBtn" type="button" class="text-xs font-medium px-3 py-1.5 rounded-lg bg-slate-800 text-slate-300 border border-slate-700 hover:bg-slate-700">
-                        Cancel
-                    </button>
-                    <button id="confirmClearBtn" type="button" class="text-xs font-medium px-3 py-1.5 rounded-lg bg-rose-600 text-white hover:bg-rose-500">
-                        Delete All
-                    </button>
-                </div>
-            </div>
-
-            <!-- Log List Container -->
-            <div id="logList" class="space-y-2.5">
-                <!-- Sessions will be rendered here dynamically -->
-            </div>
-
-            <!-- Empty State -->
-            <div id="emptyState" class="bg-[#161b22]/50 border border-dashed border-slate-800 rounded-2xl p-8 text-center">
-                <div class="w-10 h-10 rounded-full bg-slate-800/80 text-slate-500 flex items-center justify-center mx-auto mb-3">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6l4 2m6-2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-                    </svg>
-                </div>
-                <p class="text-sm font-medium text-slate-300">No study sessions logged yet</p>
-                <p class="text-xs text-slate-500 mt-1">Start the timer and click "Log Session" to save your progress.</p>
-            </div>
-        </section>
-
+<body>
+  <div class="app">
+    <div class="header">
+      <h1>Study Time Tracker</h1>
+      <div class="badge"><span id="dot" class="dot"></span><span id="status">Idle</span></div>
     </div>
 
-    <!-- Subtle Toast Notification -->
-    <div 
-        id="toast" 
-        role="status" 
-        aria-live="polite"
-        class="fixed bottom-5 left-1/2 -translate-x-1/2 translate-y-16 opacity-0 pointer-events-none bg-slate-800 border border-slate-700 text-slate-100 text-xs sm:text-sm font-medium px-4 py-2.5 rounded-xl shadow-xl shadow-black/40 transition-all duration-300 z-50"
-    >
-        Session logged!
+    <div class="card">
+      <input id="subject" type="text" maxlength="60" placeholder="Subject / Topic (optional)">
+      <div id="display" class="timer">00:00:00</div>
+      <div class="controls">
+        <button id="toggleBtn" class="btn-start full">Start</button>
+        <button id="logBtn" class="btn-log" disabled>Log Session</button>
+        <button id="resetBtn" class="btn-reset" disabled>Reset</button>
+      </div>
+      <div class="hint">Tip: Press Spacebar to start or pause on PC</div>
     </div>
 
-    <script>
-        /**
-         * Study Time Tracker Application
-         * Handles stopwatch timing, session logging, summary stats, and localStorage persistence.
-         */
-        (function () {
-            // Storage keys
-            const STORAGE_LOGS_KEY = 'study_tracker_logs_v1';
-            const STORAGE_STATE_KEY = 'study_tracker_state_v1';
+    <div class="stats">
+      <div class="card">
+        <div class="stat-label">Today</div>
+        <div id="todayTotal" class="stat-val">0s</div>
+      </div>
+      <div class="card">
+        <div class="stat-label">All-Time</div>
+        <div id="allTotal" class="stat-val">0s</div>
+      </div>
+    </div>
 
-            // Application state
-            let state = {
-                elapsedMs: 0,         // Accumulated elapsed time in milliseconds
-                isRunning: false,     // Whether the stopwatch is currently ticking
-                lastStartTime: null,  // Timestamp (Date.now()) when timer was last started
-                currentLabel: ''      // Current text in the optional topic input
-            };
+    <div class="card">
+      <div class="log-head">
+        <h2>Study Log</h2>
+        <button id="clearBtn" class="btn-clear" disabled>Clear All</button>
+      </div>
+      <div id="logList" class="list"></div>
+    </div>
+  </div>
 
-            let logs = [];            // Array of { id, label, durationMs, timestamp }
-            let timerInterval = null;
-            let toastTimeout = null;
+  <div id="toast" class="toast"></div>
 
-            // DOM Elements
-            const timerDisplay = document.getElementById('timerDisplay');
-            const sessionLabelInput = document.getElementById('sessionLabel');
-            const startPauseBtn = document.getElementById('startPauseBtn');
-            const startIcon = document.getElementById('startIcon');
-            const pauseIcon = document.getElementById('pauseIcon');
-            const startPauseText = document.getElementById('startPauseText');
-            const logBtn = document.getElementById('logBtn');
-            const resetBtn = document.getElementById('resetBtn');
+  <script>
+    const STATE_KEY = 'stt_state_v1';
+    const LOGS_KEY = 'stt_logs_v1';
+    const $ = id => document.getElementById(id);
 
-            const statusBadge = document.getElementById('statusBadge');
-            const statusDot = document.getElementById('statusDot');
-            const statusText = document.getElementById('statusText');
+    const load = (k, fb) => { try { return JSON.parse(localStorage.getItem(k)) ?? fb; } catch { return fb; } };
+    let state = load(STATE_KEY, { elapsed: 0, running: false, startedAt: null, subject: '' });
+    let logs = load(LOGS_KEY, []);
+    let toastTimer = null;
 
-            const todayTotalEl = document.getElementById('todayTotal');
-            const todayCountEl = document.getElementById('todayCount');
-            const allTimeTotalEl = document.getElementById('allTimeTotal');
-            const allTimeCountEl = document.getElementById('allTimeCount');
+    const save = () => {
+      localStorage.setItem(STATE_KEY, JSON.stringify(state));
+      localStorage.setItem(LOGS_KEY, JSON.stringify(logs));
+    };
 
-            const logListEl = document.getElementById('logList');
-            const emptyStateEl = document.getElementById('emptyState');
-            const clearAllBtn = document.getElementById('clearAllBtn');
-            const clearConfirmBanner = document.getElementById('clearConfirmBanner');
-            const cancelClearBtn = document.getElementById('cancelClearBtn');
-            const confirmClearBtn = document.getElementById('confirmClearBtn');
-            const toastEl = document.getElementById('toast');
+    const getMs = () => state.running ? state.elapsed + (Date.now() - state.startedAt) : state.elapsed;
 
-            /**
-             * Load saved logs and timer state from localStorage
-             */
-            function loadFromStorage() {
-                try {
-                    const savedLogs = localStorage.getItem(STORAGE_LOGS_KEY);
-                    if (savedLogs) {
-                        const parsed = JSON.parse(savedLogs);
-                        if (Array.isArray(parsed)) {
-                            logs = parsed;
-                        }
-                    }
+    const fmtClock = ms => {
+      const s = Math.floor(ms / 1000);
+      const h = String(Math.floor(s / 3600)).padStart(2, '0');
+      const m = String(Math.floor((s % 3600) / 60)).padStart(2, '0');
+      const sec = String(s % 60).padStart(2, '0');
+      return `${h}:${m}:${sec}`;
+    };
 
-                    const savedState = localStorage.getItem(STORAGE_STATE_KEY);
-                    if (savedState) {
-                        const parsedState = JSON.parse(savedState);
-                        state.elapsedMs = typeof parsedState.elapsedMs === 'number' ? parsedState.elapsedMs : 0;
-                        state.isRunning = Boolean(parsedState.isRunning);
-                        state.lastStartTime = parsedState.lastStartTime || null;
-                        state.currentLabel = typeof parsedState.currentLabel === 'string' ? parsedState.currentLabel : '';
-                    }
-                } catch (err) {
-                    console.error('Failed to load data from localStorage:', err);
-                }
-            }
+    const fmtShort = ms => {
+      const s = Math.floor(ms / 1000);
+      const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), sec = s % 60;
+      if (h) return `${h}h ${m}m`;
+      if (m) return `${m}m ${sec}s`;
+      return `${sec}s`;
+    };
 
-            /**
-             * Save current timer state to localStorage
-             */
-            function saveState() {
-                try {
-                    localStorage.setItem(STORAGE_STATE_KEY, JSON.stringify(state));
-                } catch (err) {
-                    console.error('Failed to save timer state:', err);
-                }
-            }
+    const notify = msg => {
+      $('toast').textContent = msg;
+      $('toast').classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => $('toast').classList.remove('show'), 2200);
+    };
 
-            /**
-             * Save study logs array to localStorage
-             */
-            function saveLogs() {
-                try {
-                    localStorage.setItem(STORAGE_LOGS_KEY, JSON.stringify(logs));
-                } catch (err) {
-                    console.error('Failed to save logs:', err);
-                }
-            }
+    const updateTimer = () => {
+      const ms = getMs();
+      const clock = fmtClock(ms);
+      $('display').textContent = clock;
+      document.title = state.running ? `${clock} · Studying` : 'Study Time Tracker';
+      $('logBtn').disabled = ms < 1000;
+      $('resetBtn').disabled = ms === 0 && !state.running;
+      $('toggleBtn').textContent = state.running ? 'Pause' : (ms > 0 ? 'Resume' : 'Start');
+      $('toggleBtn').className = (state.running ? 'btn-pause' : 'btn-start') + ' full';
+      $('dot').className = 'dot' + (state.running ? ' run' : (ms > 0 ? ' pause' : ''));
+      $('status').textContent = state.running ? 'Running' : (ms > 0 ? 'Paused' : 'Idle');
+    };
 
-            /**
-             * Calculate total current elapsed milliseconds accurately
-             */
-            function getCurrentElapsedMs() {
-                if (state.isRunning && state.lastStartTime) {
-                    return state.elapsedMs + (Date.now() - state.lastStartTime);
-                }
-                return state.elapsedMs;
-            }
+    const renderLogs = () => {
+      const todayStr = new Date().toDateString();
+      let todayMs = 0, allMs = 0;
+      logs.forEach(l => {
+        allMs += l.ms;
+        if (new Date(l.ts).toDateString() === todayStr) todayMs += l.ms;
+      });
+      $('todayTotal').textContent = fmtShort(todayMs);
+      $('allTotal').textContent = fmtShort(allMs);
+      $('clearBtn').disabled = logs.length === 0;
 
-            /**
-             * Format milliseconds into HH:MM:SS
-             */
-            function formatHHMMSS(ms) {
-                const totalSeconds = Math.floor(ms / 1000);
-                const hours = Math.floor(totalSeconds / 3600);
-                const minutes = Math.floor((totalSeconds % 3600) / 60);
-                const seconds = totalSeconds % 60;
+      const list = $('logList');
+      list.textContent = '';
+      if (!logs.length) {
+        const div = document.createElement('div');
+        div.className = 'empty';
+        div.textContent = 'No study sessions logged yet.';
+        list.appendChild(div);
+        return;
+      }
 
-                const pad = (n) => String(n).padStart(2, '0');
-                return `${pad(hours)}:${pad(minutes)}:${pad(seconds)}`;
-            }
+      logs.forEach(entry => {
+        const item = document.createElement('div');
+        item.className = 'item';
 
-            /**
-             * Format milliseconds into a human-readable summary (e.g., "1h 24m", "15m", "42s")
-             */
-            function formatSummaryDuration(ms) {
-                const totalSeconds = Math.floor(ms / 1000);
-                if (totalSeconds === 0) return '0m';
+        const main = document.createElement('div');
+        main.className = 'item-main';
+        const sub = document.createElement('div');
+        sub.className = 'item-sub';
+        sub.textContent = entry.subject;
+        const meta = document.createElement('div');
+        meta.className = 'item-meta';
+        meta.textContent = new Date(entry.ts).toLocaleString([], {
+          month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit'
+        });
+        main.append(sub, meta);
 
-                const hours = Math.floor(totalSeconds / 3600);
-                const minutes = Math.floor((totalSeconds % 3600) / 60);
-                const seconds = totalSeconds % 60;
+        const right = document.createElement('div');
+        right.className = 'item-right';
+        const dur = document.createElement('span');
+        dur.className = 'item-dur';
+        dur.textContent = fmtShort(entry.ms);
+        const del = document.createElement('button');
+        del.className = 'btn-del';
+        del.textContent = '✕';
+        del.title = 'Delete';
+        del.onclick = () => {
+          logs = logs.filter(x => x.id !== entry.id);
+          save(); renderLogs(); notify('Session deleted');
+        };
+        right.append(dur, del);
 
-                if (hours > 0) {
-                    return minutes > 0 ? `${hours}h ${minutes}m` : `${hours}h`;
-                }
-                if (minutes > 0) {
-                    return `${minutes}m ${seconds > 0 && minutes < 5 ? seconds + 's' : ''}`.trim();
-                }
-                return `${seconds}s`;
-            }
+        item.append(main, right);
+        list.appendChild(item);
+      });
+    };
 
-            /**
-             * Format timestamp into a clean date/time string (e.g., "Today, 2:15 PM" or "Dec 18, 2:15 PM")
-             */
-            function formatTimestamp(ts) {
-                const date = new Date(ts);
-                const now = new Date();
+    const toggle = () => {
+      if (state.running) {
+        state.elapsed = getMs();
+        state.running = false;
+        state.startedAt = null;
+      } else {
+        state.running = true;
+        state.startedAt = Date.now();
+      }
+      save(); updateTimer();
+    };
 
-                const isToday =
-                    date.getDate() === now.getDate() &&
-                    date.getMonth() === now.getMonth() &&
-                    date.getFullYear() === now.getFullYear();
+    $('toggleBtn').onclick = toggle;
 
-                const yesterday = new Date(now);
-                yesterday.setDate(now.getDate() - 1);
-                const isYesterday =
-                    date.getDate() === yesterday.getDate() &&
-                    date.getMonth() === yesterday.getMonth() &&
-                    date.getFullYear() === yesterday.getFullYear();
+    $('logBtn').onclick = () => {
+      const ms = getMs();
+      if (ms < 1000) return;
+      logs.unshift({
+        id: Date.now(),
+        subject: $('subject').value.trim() || 'Study Session',
+        ms,
+        ts: Date.now()
+      });
+      state = { elapsed: 0, running: false, startedAt: null, subject: '' };
+      $('subject').value = '';
+      save(); updateTimer(); renderLogs(); notify('Session logged');
+    };
 
-                const timeStr = date.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+    $('resetBtn').onclick = () => {
+      state.elapsed = 0; state.running = false; state.startedAt = null;
+      save(); updateTimer(); notify('Timer reset');
+    };
 
-                if (isToday) return `Today, ${timeStr}`;
-                if (isYesterday) return `Yesterday, ${timeStr}`;
+    $('clearBtn').onclick = () => {
+      if (!confirm('Delete all logged study sessions?')) return;
+      logs = [];
+      save(); renderLogs(); notify('Log cleared');
+    };
 
-                const dateStr = date.toLocaleDateString([], { month: 'short', day: 'numeric' });
-                return `${dateStr}, ${timeStr}`;
-            }
+    $('subject').value = state.subject || '';
+    $('subject').oninput = e => { state.subject = e.target.value; save(); };
 
-            /**
-             * Show a brief toast notification
-             */
-            function showToast(message) {
-                toastEl.textContent = message;
-                toastEl.classList.remove('translate-y-16', 'opacity-0');
-                toastEl.classList.add('translate-y-0', 'opacity-100');
+    document.addEventListener('keydown', e => {
+      if (e.code === 'Space' && document.activeElement !== $('subject')) {
+        e.preventDefault();
+        toggle();
+      }
+    });
+    document.addEventListener('visibilitychange', updateTimer);
 
-                clearTimeout(toastTimeout);
-                toastTimeout = setTimeout(() => {
-                    toastEl.classList.remove('translate-y-0', 'opacity-100');
-                    toastEl.classList.add('translate-y-16', 'opacity-0');
-                }, 2400);
-            }
-
-            /**
-             * Update the stopwatch display, document title, buttons, and status badge
-             */
-            function updateTimerUI() {
-                const currentMs = getCurrentElapsedMs();
-                const formatted = formatHHMMSS(currentMs);
-                timerDisplay.textContent = formatted;
-
-                // Update browser tab title when running
-                document.title = state.isRunning ? `${formatted} • Study Timer` : 'Study Time Tracker';
-
-                // Enable/disable Log & Reset buttons
-                const hasTime = currentMs >= 1000;
-                logBtn.disabled = !hasTime;
-                resetBtn.disabled = currentMs === 0 && !state.isRunning;
-
-                // Update Start/Pause button appearance
-                if (state.isRunning) {
-                    startPauseText.textContent = 'Pause';
-                    startIcon.clas
+    renderLogs();
+    updateTimer();
+    setInterval(updateTimer, 250);
+  </script>
+</body>
+</html>
